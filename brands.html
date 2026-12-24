@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ব্র্যান্ড ফোল্ডার – UK Imports in Habiganj</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--ink:#1d2b3a;--mute:#6b7785;--line:#e2ddd0;--tag:#ffd23f;--good:#1b7f4b;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#141b22;--card:#1e2833;--ink:#eef1f4;--mute:#9aa7b4;--line:#2d3a47;--good:#4cc790}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Bengali",system-ui,sans-serif;line-height:1.5}
+main{max-width:720px;margin:0 auto;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+h1{font-size:1.25rem;margin:0}
+h2{font-size:1.05rem;margin:20px 0 8px}
+.note{color:var(--mute);font-size:.8rem}
+a.btn,button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 12px;text-decoration:none;font-size:.85rem}
+input{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.bar{display:flex;align-items:center;gap:10px;margin:12px 0}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fo{text-align:left;display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:12px;border-top:5px solid var(--tag)}
+.fo .em{font-size:1.5rem;line-height:1.2}.fo small{color:var(--mute)}
+.item{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.th{width:76px;height:76px;border-radius:10px;object-fit:cover;flex:none;border:1px solid var(--line)}
+.bd{flex:1;min-width:0}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.p{font-weight:700;color:var(--good);white-space:nowrap}
+.empty{text-align:center;color:var(--mute);padding:24px 8px}.err{color:#c0392b}
+.acts{margin-top:6px}.acts button{padding:5px 10px;font-size:.8rem}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><div><h1>ব্র্যান্ড ফোল্ডার</h1><span class="note" id="who"></span></div><a class="btn" href="app.html">← প্রোডাক্ট অ্যাপ</a></div>
+<input id="q" type="search" placeholder="ব্র্যান্ড বা প্রোডাক্ট খুঁজুন">
+<div class="bar" id="bar"></div>
+<div id="main"><div class="empty">লোড হচ্ছে…</div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+(function(){
+var SB_URL="https://crsxqgzfbsddpogdvdld.supabase.co";
+var sb=supabase.createClient(SB_URL,"sb_publishable_fYP-2q_Ns2R54nqQMAHvUA_TbmtuL2W");
+var CATS=[["choc","চকলেট","🍫"],["skin","স্কিন কেয়ার","🧴"],["makeup","মেকআপ","💄"],["cloth","কাপড়","👗"],["shoes","জুতা","👟"],["perfume","পারফিউম","🌸"],["other","অন্যান্য","📦"]],CL={};
+CATS.forEach(function(c){CL[c[0]]=c[1]});
+var prods=[],sel=null;
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmt(n){return "৳"+Number(n).toLocaleString("en-IN",{maximumFractionDigits:2})}
+function img(p){return SB_URL+"/storage/v1/object/public/photos/"+encodeURIComponent(p)}
+function say(t,bad){$("main").innerHTML='<div class="empty'+(bad?" err":"")+'">'+esc(t)+(bad?' <a href="app.html">অ্যাপে লগইন করুন</a>':"")+"</div>"}
+
+function groups(){
+ var g={};
+ prods.forEach(function(p){
+  var c=CL[p.cat]?p.cat:"other",b=(p.brand||"").trim(),k=b.toLowerCase();
+  var cg=g[c]||(g[c]={}),bg=cg[k]||(cg[k]={name:b||"ব্র্যান্ড নেই",items:[]});
+  bg.items.push(p)});
+ return g
+}
+function card(p){
+ return '<div class="item">'+(p.img1?'<img class="th" alt="" src="'+esc(img(p.img1))+'">':"")+
+ '<div class="bd"><div class="row"><b>'+esc((p.brand?p.brand+" ":"")+p.name)+'</b><span class="p">'+fmt(p.sell)+'</span></div>'+
+ '<div class="note">'+esc(CL[p.cat]||"")+", স্টক "+p.qty+(p.weight_g?", ওজন "+p.weight_g+"g":"")+(p.note?", "+esc(p.note):"")+"</div>"+
+ (p.img1?'<div class="acts"><button data-s="'+esc(p.img1)+'" data-n="'+esc(p.name)+'">⬇ ছবি সেভ</button></div>':"")+"</div></div>"
+}
+function render(){
+ var q=$("q").value.trim().toLowerCase(),m=$("main"),bar=$("bar");
+ if(q){
+  bar.innerHTML="";
+  var a=prods.filter(function(p){return ((p.brand||"")+" "+p.name+" "+(CL[p.cat]||"")).toLowerCase().indexOf(q)>-1});
+  m.innerHTML=a.length?a.map(card).join(""):'<div class="empty">কিছু পাওয়া যায়নি</div>';return
+ }
+ var g=groups();
+ if(sel){
+  var bg=(g[sel.c]||{})[sel.k];
+  if(bg){bar.innerHTML='<button id="back">← সব ফোল্ডার</button><b>'+esc(CL[sel.c])+" › "+esc(bg.name)+" ("+bg.items.length+")</b>";
+   m.innerHTML=bg.items.map(card).join("");return}
+  sel=null
+ }
+ bar.innerHTML="";
+ m.innerHTML=CATS.filter(function(c){return g[c[0]]}).map(function(c){
+  var bs=Object.keys(g[c[0]]).sort(function(x,y){return g[c[0]][x].name.localeCompare(g[c[0]][y].name)});
+  return '<h2>'+c[2]+" "+c[1]+'</h2><div class="fg">'+bs.map(function(k){var b=g[c[0]][k];
+   return '<button class="fo" data-c="'+c[0]+'" data-k="'+esc(k)+'"><span class="em">📁</span><b>'+esc(b.name)+'</b><small>'+b.items.length+"টি প্রোডাক্ট</small></button>"}).join("")+"</div>"
+ }).join("")||'<div class="empty">এখনো কোনো প্রোডাক্ট নেই</div>'
+}
+
+async function saveImg(path,name){
+ var url=img(path);
+ try{
+  var r=await fetch(url),b=await r.blob(),fn=(String(name||"").replace(/[^\w\-]+/g,"_")||"product")+".jpg",f=new File([b],fn,{type:b.type||"image/jpeg"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}
+  var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();a.remove()
+ }catch(e){if(e&&e.name==="AbortError")return;window.open(url,"_blank")}
+}
+
+document.addEventListener("click",function(e){
+ var f=e.target.closest(".fo");if(f){sel={c:f.dataset.c,k:f.dataset.k};render();window.scrollTo(0,0);return}
+ if(e.target.closest("#back")){sel=null;render();return}
+ var s=e.target.closest("button[data-s]");if(s)saveImg(s.dataset.s,s.dataset.n)
+});
+$("q").addEventListener("input",render);
+
+(async function(){
+ try{
+  var s=(await sb.auth.getSession()).data.session;
+  if(!s){say("এই পেজ দেখতে আগে প্রোডাক্ট অ্যাপে লগইন করুন।",true);return}
+  var ok=(await sb.rpc("is_staff")).data;
+  if(!ok){say("আপনার অ্যাকাউন্টে এই পেজের অনুমতি নেই।",true);return}
+  $("who").textContent=s.user.email;
+  var r=await sb.from("products").select("id,brand,cat,name,sell,weight_g,qty,note,img1").order("name");
+  if(r.error){say("ডেটা আনা যায়নি: "+r.error.message,true);return}
+  prods=r.data||[];render()
+ }catch(x){say("লোড হয়নি, রিফ্রেশ করে আবার চেষ্টা করুন।",true)}
+})();
+})();
+</script>
+</body>
+</html>
